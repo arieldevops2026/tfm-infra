@@ -1,17 +1,36 @@
 #!/bin/bash
 # user_data del generador de carga: se ejecuta una vez, como root, en el primer arranque.
-# Instala el mismo generar-trafico.sh que se usa con la VM, apuntando a la IP privada del clúster.
+# Instala k6 (carga a tasa constante, para los experimentos) y generar-trafico.sh (el mismo
+# script que con la VM, para pruebas rápidas). Ambos apuntan a la IP privada del clúster.
 set -euo pipefail
 exec > >(tee -a /var/log/tfm-user-data.log) 2>&1
 
 hostnamectl set-hostname tfm-loadgen
-
 mkdir -p /opt/tfm
+
+# --- k6, versión fijada y verificada con su checksum oficial -----------------------------
+K6_VERSION="${k6_version}"
+K6_SHA256="${k6_deb_sha256}"
+curl -sSfL -o /tmp/k6.deb "https://github.com/grafana/k6/releases/download/v$${K6_VERSION}/k6-v$${K6_VERSION}-linux-amd64.deb"
+echo "$${K6_SHA256}  /tmp/k6.deb" | sha256sum -c -
+dpkg -i /tmp/k6.deb
+rm -f /tmp/k6.deb
+
+echo '${carga_js_b64}' | base64 -d > /opt/tfm/carga.js
+
+# Comando "carga": carga 20 10m  -> 20 peticiones/s durante 10 minutos
+cat > /usr/local/bin/carga <<'EOF'
+#!/bin/bash
+RATE="$${1:-20}"
+DURATION="$${2:-5m}"
+URL="$${URL:-http://${k3s_private_ip}/api/v1/orders/create}"
+exec k6 run -e RATE="$RATE" -e DURATION="$DURATION" -e URL="$URL" /opt/tfm/carga.js
+EOF
+chmod 755 /usr/local/bin/carga
+
+# --- generar-trafico (pruebas rápidas, igual que con la VM) ------------------------------
 echo '${generar_trafico_b64}' | base64 -d > /opt/tfm/generar-trafico.sh
 chmod 755 /opt/tfm/generar-trafico.sh
-
-# Comando "generar-trafico" con la dirección del clúster ya configurada.
-# Uso: generar-trafico 20   (peticiones por segundo; Ctrl+C para parar)
 cat > /usr/local/bin/generar-trafico <<'EOF'
 #!/bin/bash
 export URL="$${URL:-http://${k3s_private_ip}/api/v1/orders/create}"

@@ -39,3 +39,15 @@ variable "k3s_root_volume_gb" {
   type        = number
   default     = 30
 }
+
+variable "k6_version" {
+  description = "Versión de k6 que se instala en el generador de carga"
+  type        = string
+  default     = "2.4.0"
+}
+
+variable "k6_deb_sha256" {
+  description = "SHA-256 oficial del paquete .deb de k6 (k6-v<versión>-checksums.txt)"
+  type        = string
+  default     = "25f2817218a45f3d9182e3302b09fb0fc1c138811b1314b36549121f1c79b84f"
+}

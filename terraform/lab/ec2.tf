@@ -64,6 +64,9 @@ resource "aws_instance" "loadgen" {
   # Si el clúster se recrea (cambia su IP), también se recrea el generador.
   user_data = templatefile("${path.module}/user_data/loadgen.sh.tftpl", {
     generar_trafico_b64 = filebase64("${path.module}/../../vagrant/scripts/generar-trafico.sh")
+    carga_js_b64        = filebase64("${path.module}/../../carga/carga.js")
+    k6_version          = var.k6_version
+    k6_deb_sha256       = var.k6_deb_sha256
     k3s_private_ip      = aws_instance.k3s.private_ip
   })
   user_data_replace_on_change = true
