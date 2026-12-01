@@ -18,13 +18,17 @@ export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 
 ns() { kubectl create namespace "$1" --dry-run=client -o yaml | kubectl apply -f - >/dev/null; }
 
-# Espera a que un CRD exista y esté aceptado por la API
+# Espera a que un CRD exista y esté aceptado por la API (condición Established = True).
+# No se usa "kubectl wait": falla al instante si el CRD acaba de crearse y aún no tiene status.
 esperar_crd() {
+  local estado
   for _ in $(seq 1 60); do
-    kubectl get crd "$1" >/dev/null 2>&1 && break
+    estado="$(kubectl get crd "$1" -o jsonpath='{.status.conditions[?(@.type=="Established")].status}' 2>/dev/null || true)"
+    [ "$estado" = "True" ] && return 0
     sleep 5
   done
-  kubectl wait --for=condition=Established "crd/$1" --timeout=120s >/dev/null
+  echo "El CRD $1 no quedó disponible" >&2
+  return 1
 }
 
 echo "==> 1/4 Argo CD ${ARGOCD_VERSION}"
