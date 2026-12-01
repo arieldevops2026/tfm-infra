@@ -67,8 +67,11 @@ done
 kubectl -n argocd get applications
 
 echo
+# Dirección con la que se accede al clúster: la IP de la VM en local; en AWS se pasa ACCESS_HOST
+# (por ejemplo localhost, a través de un túnel de SSM)
+ACCESS_HOST="${ACCESS_HOST:-192.168.56.20}"
 echo "================ Accesos ================"
-echo "Grafana:  http://192.168.56.20/grafana   usuario admin"
+echo "Grafana:  http://${ACCESS_HOST}/grafana   usuario admin"
 echo "          contraseña: $(kubectl -n observability get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d)"
 for _ in $(seq 1 30); do
   kubectl -n argocd get secret argocd-initial-admin-secret >/dev/null 2>&1 && break
@@ -77,5 +80,5 @@ done
 echo "Argo CD:  usuario admin"
 echo "          contraseña: $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || echo '(aún no disponible)')"
 echo "          abrir con: vagrant ssh -c \"kubectl -n argocd port-forward --address 0.0.0.0 svc/argocd-server 8080:443\""
-echo "          y entrar en https://192.168.56.20:8080"
+echo "          y entrar en https://${ACCESS_HOST}:8080"
 echo "========================================="
