@@ -26,8 +26,9 @@ resource "aws_instance" "k3s" {
 
   # Los mismos scripts que usa la VM de Vagrant (ver user_data/k3s.sh.tftpl)
   user_data = templatefile("${path.module}/user_data/k3s.sh.tftpl", {
-    install_k3s_b64 = filebase64("${path.module}/../../vagrant/scripts/install-k3s.sh")
-    bootstrap_b64   = filebase64("${path.module}/../../vagrant/scripts/bootstrap.sh")
+    install_k3s_b64       = filebase64("${path.module}/../../vagrant/scripts/install-k3s.sh")
+    bootstrap_b64         = filebase64("${path.module}/../../vagrant/scripts/bootstrap.sh")
+    cambiar_escenario_b64 = filebase64("${path.module}/../../vagrant/scripts/cambiar-escenario.sh")
   })
   # Si cambian los scripts, se recrea la instancia: así siempre refleja el código
   user_data_replace_on_change = true
