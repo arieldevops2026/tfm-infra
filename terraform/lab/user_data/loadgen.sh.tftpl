@@ -18,13 +18,21 @@ rm -f /tmp/k6.deb
 
 echo '${carga_js_b64}' | base64 -d > /opt/tfm/carga.js
 
+# Resúmenes de cada ejecución de k6 (latencias vistas desde el cliente)
+mkdir -p /opt/tfm/resultados
+chmod 1777 /opt/tfm/resultados
+
 # Comando "carga": carga 20 10m  -> 20 peticiones/s durante 10 minutos
+# Guarda el resumen en /opt/tfm/resultados/carga-<fecha UTC>-<rate>rps.json
 cat > /usr/local/bin/carga <<'EOF'
 #!/bin/bash
 RATE="$${1:-20}"
 DURATION="$${2:-5m}"
 URL="$${URL:-http://${k3s_private_ip}/api/v1/orders/create}"
-exec k6 run -e RATE="$RATE" -e DURATION="$DURATION" -e URL="$URL" /opt/tfm/carga.js
+SALIDA="/opt/tfm/resultados/carga-$(date -u +%Y%m%dT%H%M%SZ)-$${RATE}rps.json"
+echo "Resumen: $SALIDA"
+exec k6 run --summary-export="$SALIDA" --summary-trend-stats="avg,med,p(95),p(99),max" \
+  -e RATE="$RATE" -e DURATION="$DURATION" -e URL="$URL" /opt/tfm/carga.js
 EOF
 chmod 755 /usr/local/bin/carga
 
