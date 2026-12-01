@@ -60,7 +60,12 @@ resource "aws_instance" "loadgen" {
   vpc_security_group_ids = [aws_security_group.loadgen.id]
   iam_instance_profile   = aws_iam_instance_profile.ec2_ssm.name
 
-  user_data                   = file("${path.module}/user_data/loadgen.sh")
+  # Instala el generador de tráfico apuntando a la IP privada del clúster.
+  # Si el clúster se recrea (cambia su IP), también se recrea el generador.
+  user_data = templatefile("${path.module}/user_data/loadgen.sh.tftpl", {
+    generar_trafico_b64 = filebase64("${path.module}/../../vagrant/scripts/generar-trafico.sh")
+    k3s_private_ip      = aws_instance.k3s.private_ip
+  })
   user_data_replace_on_change = true
 
   root_block_device {
