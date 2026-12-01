@@ -8,7 +8,7 @@ Crea el clúster y lo deja listo para que Argo CD despliegue todo lo demás desd
 
 ```text
 vagrant/
-├── Vagrantfile               # VM local: Ubuntu 24.04, 4 CPU, 12 GB, IP 192.168.56.20
+├── Vagrantfile               # VM local: Ubuntu 24.04, 4 vCPU, 8 GiB (igual que una c6i.xlarge), IP 192.168.56.20
 └── scripts/
     ├── install-k3s.sh        # K3s de un nodo con versión fijada (incluye Traefik)
     ├── bootstrap.sh          # Argo CD, Argo Rollouts, Secret de Grafana y Applications
