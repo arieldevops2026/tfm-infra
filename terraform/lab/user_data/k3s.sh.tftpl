@@ -1,0 +1,22 @@
+#!/bin/bash
+# user_data de la instancia K3s: se ejecuta una vez, como root, en el primer arranque.
+# Reutiliza los mismos scripts que la VM de Vagrant. Registro: /var/log/tfm-user-data.log
+set -euo pipefail
+# El log incluye las contraseñas que imprime bootstrap.sh: solo root puede leerlo
+install -m 600 /dev/null /var/log/tfm-user-data.log
+exec > >(tee -a /var/log/tfm-user-data.log) 2>&1
+
+# Mismo nombre que la VM: cambiar-escenario.sh lo usa para saber que está en el clúster
+hostnamectl set-hostname tfm-k3s
+
+# Los scripts llegan codificados en base64 para no tener que escapar ningún carácter
+mkdir -p /opt/tfm
+echo '${install_k3s_b64}' | base64 -d > /opt/tfm/install-k3s.sh
+echo '${bootstrap_b64}' | base64 -d > /opt/tfm/bootstrap.sh
+chmod +x /opt/tfm/*.sh
+
+/opt/tfm/install-k3s.sh
+# En AWS se accede a través de un túnel de SSM, por eso la dirección es localhost
+ACCESS_HOST=localhost /opt/tfm/bootstrap.sh
+
+echo "user_data terminado"
