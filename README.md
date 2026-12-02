@@ -75,7 +75,16 @@ cd vagrant/scripts
 
 ## Laboratorio en AWS
 
-Requisitos: perfil `tfm` en `~/.aws` (usuario IAM `tfm-terraform` con `terraform/iam/tfm-terraform-policy.json`), Terraform 1.10 o superior y `session-manager-plugin`. El bootstrap (`terraform/bootstrap`) ya debe estar aplicado.
+Requisitos: perfil `tfm` en `~/.aws` (usuario IAM `tfm-terraform` con `terraform/iam/tfm-terraform-policy.json`), Terraform 1.10 o superior y `session-manager-plugin`.
+
+**Una sola vez**, el bootstrap crea el bucket S3 y la clave KMS donde se guarda el estado del laboratorio (versionado, cifrado, sin acceso público, solo HTTPS). Su propio estado queda en local y no se sube a Git:
+
+```bash
+cd terraform/bootstrap
+terraform apply
+```
+
+**En cada sesión de trabajo**, el laboratorio se crea y se destruye. Su estado vive en el bucket, con bloqueo (`use_lockfile`), así que destruirlo no borra el estado ni el bucket:
 
 ```bash
 cd terraform/lab
